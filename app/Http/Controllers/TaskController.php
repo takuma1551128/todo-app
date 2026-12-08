@@ -4,89 +4,52 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Task;
+
 class TaskController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-         $tasks = Task::orderBy('created_at', 'asc')->get();
+        $tasks = Task::where('status', false)
+            ->orderBy('created_at', 'desc')
+            ->get();
 
-         return view('tasks.index', compact('tasks'));
-        
+        return view('tasks.index', compact('tasks'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
-         Task::create([
-        'name'   => $request->input('name'),
-        'status' => false,
-    ]);
+        $request->validate([
+            'name' => 'required|max:100',
+        ], [
+            'name.required' => 'タスク名を入力してください。',
+            'name.max' => 'タスク名は100文字以内で入力してください。',
+        ]);
 
-    return redirect()->route('tasks.index');
+        Task::create([
+            'name' => $request->input('name'),
+            'status' => false,
+        ]);
+
+        return redirect()->route('tasks.index');
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
+    public function complete($id)
     {
-        //
+        $task = Task::findOrFail($id);
+        $task->update([
+            'status' => true,
+        ]);
+
+        return redirect()->route('tasks.index');
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
+    public function undo($id)
     {
-        //
-    }
+        $task = Task::findOrFail($id);
+        $task->update([
+            'status' => false,
+        ]);
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
+        return redirect()->route('tasks.index');
     }
 }
